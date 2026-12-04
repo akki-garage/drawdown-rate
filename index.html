@@ -1,0 +1,604 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="定額取り崩し" />
+    <link rel="icon" href="data:," />
+    <title>定率取り崩しシミュレーション共有版</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Noto+Serif+JP:wght@700;900&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #f6f1e5;
+        --surface: #fffdf7;
+        --surface-2: #f3ead3;
+        --ink: #2c2115;
+        --muted: #7d6c55;
+        --faint: #a08d6f;
+        --accent: #b4441a;
+        --accent-soft: #fbe9df;
+        --gold: #cfa856;
+        --bar: #d9be85;
+        --bar-actual: #b4441a;
+        --line: #2c2115;
+        --border: #e6d9bd;
+        --danger: #b3261e;
+        --danger-bg: #fbe7e4;
+        --ok-bg: #efe3bd;
+        --shadow: 0 1px 3px rgba(90, 64, 20, 0.10);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          color-scheme: dark;
+          --bg: #1c1712;
+          --surface: #2a231b;
+          --surface-2: #362c20;
+          --ink: #f4ecdb;
+          --muted: #c2b096;
+          --faint: #9a8a6f;
+          --accent: #ef9a68;
+          --accent-soft: #4a2d1d;
+          --gold: #d9b36a;
+          --bar: #8a6f3c;
+          --bar-actual: #ef9a68;
+          --line: #f4ecdb;
+          --border: #4a3d2b;
+          --danger: #ff9d94;
+          --danger-bg: #4a2320;
+          --ok-bg: #57471f;
+          --shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+        }
+      }
+      * { box-sizing: border-box; }
+      /* 狭幅対策：グリッド項目が内容の最小幅で列を押し広げないようにする */
+      .field, .kv, .stat { min-width: 0; }
+      .kv .v { word-break: break-all; }
+      .settings-grid, .summary-grid, .kv-grid { min-width: 0; }
+      input { max-width: 100%; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Hiragino Sans", sans-serif;
+        line-height: 1.65;
+      }
+      button, input, select, summary { min-height: 2.75rem; }
+      .wrap { max-width: 880px; margin: 0 auto; padding: 20px 16px 64px; }
+
+      .intro h1 {
+        font-family: "Noto Serif JP", serif;
+        font-size: 1.55rem;
+        line-height: 1.35;
+        margin: 4px 0 10px;
+        font-weight: 900;
+      }
+      .intro p { margin: 0 0 10px; font-size: 0.95rem; }
+      .howto {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 14px 16px;
+        box-shadow: var(--shadow);
+        margin: 16px 0 22px;
+        font-size: 0.9rem;
+      }
+      .howto h2 { font-size: 0.95rem; margin: 0 0 6px; }
+      .howto ol { margin: 0; padding-left: 1.3em; }
+      .howto li { margin: 2px 0; }
+      .formula {
+        background: var(--surface-2);
+        border-radius: 8px;
+        padding: 10px 12px;
+        font-size: 0.86rem;
+        margin-top: 10px;
+      }
+      .formula div { margin: 2px 0; }
+
+      h2.section {
+        font-family: "Noto Serif JP", serif;
+        font-size: 1.25rem;
+        margin: 30px 0 6px;
+        font-weight: 900;
+      }
+      .section-note { color: var(--muted); font-size: 0.88rem; margin: 0 0 14px; }
+
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        box-shadow: var(--shadow);
+        padding: 16px;
+      }
+
+      .settings-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      @media (max-width: 520px) {
+        .settings-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+      }
+      .field label {
+        display: block;
+        font-size: 0.8rem;
+        color: var(--muted);
+        font-weight: 700;
+        margin-bottom: 4px;
+      }
+      .input-row { display: flex; align-items: center; gap: 6px; }
+      .input-row input {
+        flex: 1;
+        min-width: 0;
+        font: inherit;
+        font-size: 1rem;
+        font-weight: 700;
+        text-align: right;
+        padding: 8px 10px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--bg);
+        color: var(--ink);
+      }
+      .input-row .unit { font-size: 0.85rem; color: var(--muted); white-space: nowrap; }
+      .settings-actions { margin-top: 14px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+      .btn {
+        font: inherit;
+        font-size: 0.88rem;
+        font-weight: 700;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--ink);
+        border-radius: 8px;
+        padding: 8px 16px;
+        cursor: pointer;
+      }
+      .btn.danger { color: var(--danger); border-color: var(--danger); }
+      .btn.confirm { background: var(--danger); color: #fff; border-color: var(--danger); }
+      .save-note { font-size: 0.8rem; color: var(--faint); }
+
+      .summary-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+      }
+      @media (min-width: 640px) {
+        .summary-grid { grid-template-columns: repeat(4, 1fr); }
+      }
+      .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; box-shadow: var(--shadow); }
+      .stat .k { font-size: 0.78rem; color: var(--muted); font-weight: 700; }
+      .stat .v { font-size: 1.12rem; font-weight: 900; margin-top: 2px; word-break: break-all; }
+      .stat .v.accent { color: var(--accent); }
+      .stat .v.danger { color: var(--danger); }
+      .stat .s { font-size: 0.78rem; color: var(--faint); }
+
+      .chart-card { padding: 14px 10px 8px; }
+      .legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: 0.82rem; color: var(--muted); padding: 0 8px 6px; }
+      .legend .sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; margin-right: 5px; }
+      .legend .sw-bar { background: var(--bar); }
+      .legend .sw-actual { background: var(--bar-actual); }
+      .legend .sw-line { background: var(--line); height: 3px; border-radius: 2px; vertical-align: 3px; }
+      .legend .sw-danger { background: var(--danger); }
+      svg.chart { width: 100%; height: auto; display: block; }
+      svg.chart text { font-family: "Noto Sans JP", sans-serif; }
+
+      .year-card { margin-bottom: 14px; }
+      .year-card.depleted { border-color: var(--danger); background: var(--danger-bg); }
+      .year-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+      .year-head .n { font-size: 1.12rem; font-weight: 900; }
+      .year-head .y { color: var(--muted); font-size: 0.95rem; }
+      .badge {
+        margin-left: auto;
+        font-size: 0.76rem;
+        font-weight: 700;
+        padding: 3px 10px;
+        border-radius: 999px;
+        background: var(--surface-2);
+        color: var(--muted);
+        white-space: nowrap;
+      }
+      .badge.actual { background: var(--ok-bg); color: var(--ink); }
+      .badge.dead { background: var(--danger); color: #fff; }
+      .kv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; }
+      .kv .k { font-size: 0.8rem; color: var(--muted); }
+      .kv .v { font-size: 1.02rem; font-weight: 700; }
+      .kv .v.accent { color: var(--accent); }
+      .kv .v.danger { color: var(--danger); }
+      .actual-area { margin-top: 12px; border-top: 1px dashed var(--border); padding-top: 12px; }
+      .actual-area label { display: block; font-size: 0.8rem; color: var(--muted); font-weight: 700; margin-bottom: 5px; }
+      .actual-row { display: flex; gap: 8px; }
+      .actual-row input {
+        flex: 1;
+        min-width: 0;
+        font: inherit;
+        font-size: 1.05rem;
+        font-weight: 700;
+        text-align: right;
+        padding: 9px 12px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--surface-2);
+        color: var(--ink);
+      }
+      .actual-row input::placeholder { font-size: 0.85rem; font-weight: 400; color: var(--faint); text-align: center; }
+      .actual-row .btn { flex: 0 0 auto; }
+      .depleted-note { margin-top: 10px; font-size: 0.88rem; font-weight: 700; color: var(--danger); }
+      footer { margin-top: 36px; font-size: 0.8rem; color: var(--faint); }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <section class="intro">
+        <h1>定率取り崩しシミュレーション<br />（残高比例方式）</h1>
+        <p>
+          毎年、その年の年初残高に一定の割合（取り崩し率）を掛けた額を取り崩す方式です。
+          残高が減れば取り崩し額も自動で減るため、想定どおりに運用できれば資産が完全に底をつくことはありません。その代わり、受け取れる額は残高に応じて年ごとに変動します。
+          ダイナミック・スペンディング方式、定額（インフレ調整）方式と見比べるための、もうひとつの物差しです。
+        </p>
+        <div class="howto">
+          <h2>使い方</h2>
+          <ol>
+            <li>下の「設定」で、初期資産・取り崩し率・想定リターンを自分の数字に変えます。</li>
+            <li>毎年、証券口座で見える年末残高を、その年のカードの「年末残高」欄に入れます。当年のリターンは自動で逆算されます。</li>
+            <li>入力をやめたい年は「クリア」を押すと、想定リターンでの計算に戻ります。</li>
+            <li>iPhoneでは、Safariの共有ボタンから「ホーム画面に追加」すると、アプリのようにアイコンから開けます。</li>
+          </ol>
+          <div class="formula">
+            <div>その年の取り崩し額 ＝ 年初残高 × 取り崩し率</div>
+            <div>年末残高（想定）＝（年初残高 − 取り崩し額）×（1 ＋ 想定リターン）</div>
+          </div>
+        </div>
+      </section>
+
+      <h2 class="section">設定</h2>
+      <p class="section-note">変更すると、その場で50年分を計算し直します。設定と実績はこの端末のブラウザに保存され、次に開いたときも残ります。</p>
+      <div class="card">
+        <div class="settings-grid">
+          <div class="field">
+            <label for="set-initial">初期資産</label>
+            <div class="input-row"><input id="set-initial" type="text" inputmode="numeric" autocomplete="off" /><span class="unit">円</span></div>
+          </div>
+          <div class="field">
+            <label for="set-rate">取り崩し率</label>
+            <div class="input-row"><input id="set-rate" type="text" inputmode="decimal" autocomplete="off" /><span class="unit">%</span></div>
+          </div>
+          <div class="field">
+            <label for="set-return">想定リターン</label>
+            <div class="input-row"><input id="set-return" type="text" inputmode="decimal" autocomplete="off" /><span class="unit">%</span></div>
+          </div>
+          <div class="field">
+            <label for="set-start">開始年</label>
+            <div class="input-row"><input id="set-start" type="text" inputmode="numeric" autocomplete="off" /><span class="unit">年</span></div>
+          </div>
+          <div class="field">
+            <label for="set-years">期間</label>
+            <div class="input-row"><input id="set-years" type="text" inputmode="numeric" autocomplete="off" /><span class="unit">年</span></div>
+          </div>
+        </div>
+        <div class="settings-actions">
+          <button class="btn danger" id="reset-all" type="button">すべて初期値に戻す</button>
+          <span class="save-note">入力内容は自動で保存されます（この端末の中だけです）。</span>
+        </div>
+      </div>
+
+      <h2 class="section">結果のまとめ</h2>
+      <div class="summary-grid" id="summary"></div>
+
+      <h2 class="section">残高と取り崩し額の推移</h2>
+      <div class="card chart-card">
+        <div class="legend">
+          <span><span class="sw sw-bar"></span>年末残高（想定）</span>
+          <span><span class="sw sw-actual"></span>年末残高（実績）</span>
+          <span><span class="sw sw-danger"></span>枯渇</span>
+          <span><span class="sw sw-line"></span>年間取り崩し額</span>
+        </div>
+        <div id="chart"></div>
+      </div>
+
+      <h2 class="section"><span id="table-title">50年間の計算表</span></h2>
+      <p class="section-note">毎年の入力は一番下の「年末残高」だけです。証券口座で見える金額をそのまま入れてください。当年リターンは自動で逆算表示されます。</p>
+      <div id="years"></div>
+
+      <footer>
+        <p>このページの計算は将来を保証するものではありません。想定リターンは毎年一定として計算しているため、実際の値動き（年ごとの上下）とは結果が異なります。入力した数字は、このページを開いた端末のブラウザ内にだけ保存されます。</p>
+      </footer>
+    </main>
+
+    <script>
+      (function () {
+        var STORAGE_KEY = "rate-withdrawal-sim-shared-v1";
+        var DEFAULTS = {
+          initial: 30000000,
+          rate: 4.0,
+          ret: 4.0,
+          startYear: 2026,
+          years: 50
+        };
+
+        var state = load();
+
+        function load() {
+          try {
+            var raw = localStorage.getItem(STORAGE_KEY);
+            if (raw) {
+              var parsed = JSON.parse(raw);
+              if (parsed && parsed.settings && parsed.actuals) {
+                var s = Object.assign({}, DEFAULTS, parsed.settings);
+                return { settings: s, actuals: parsed.actuals || {} };
+              }
+            }
+          } catch (e) { /* 保存が読めない場合は初期値で始める */ }
+          return { settings: Object.assign({}, DEFAULTS), actuals: {} };
+        }
+
+        function save() {
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { /* 保存できない環境ではその場の計算のみ */ }
+        }
+
+        function fmtYen(n) {
+          return Math.round(n).toLocaleString("ja-JP");
+        }
+        function fmtPct(n) {
+          var v = Math.round(n * 10) / 10;
+          return (v > 0 ? "+" : "") + v.toFixed(1) + "%";
+        }
+        function parseMoney(str) {
+          if (str == null) return null;
+          var digits = String(str).replace(/[^0-9\-]/g, "");
+          if (digits === "" || digits === "-") return null;
+          var v = parseInt(digits, 10);
+          return isNaN(v) ? null : v;
+        }
+        function parseNum(str) {
+          if (str == null) return null;
+          var v = parseFloat(String(str).replace(/[^0-9.\-]/g, ""));
+          return isNaN(v) ? null : v;
+        }
+
+        function compute() {
+          var s = state.settings;
+          var rows = [];
+          var start = s.initial;
+          var withdrawal = 0;
+          var totalWithdrawal = 0;
+          var depletedIndex = -1;
+          for (var i = 0; i < s.years; i++) {
+            var year = s.startYear + i;
+            var hasActual = Object.prototype.hasOwnProperty.call(state.actuals, i) && state.actuals[i] != null;
+            var actual = hasActual ? Number(state.actuals[i]) : null;
+            if (start <= 0) {
+              rows.push({
+                i: i, year: year, start: start, withdrawal: 0,
+                end: 0, projectedEnd: 0, isActual: hasActual,
+                ret: null, depleted: true, alreadyDepleted: true
+              });
+              if (depletedIndex < 0) depletedIndex = i;
+              start = 0;
+              continue;
+            }
+            withdrawal = start * (s.rate / 100);
+            var projectedEnd = (start - withdrawal) * (1 + s.ret / 100);
+            var end = hasActual ? actual : projectedEnd;
+            var ret = null;
+            if (hasActual) {
+              var base = start - withdrawal;
+              ret = base !== 0 ? (actual / base - 1) * 100 : null;
+            } else {
+              ret = s.ret;
+            }
+            var depleted = end <= 0;
+            if (depleted && depletedIndex < 0) depletedIndex = i;
+            totalWithdrawal += withdrawal;
+            rows.push({
+              i: i, year: year, start: start, withdrawal: withdrawal,
+              end: end, projectedEnd: projectedEnd, isActual: hasActual,
+              ret: ret, depleted: depleted, alreadyDepleted: false
+            });
+            start = end;
+          }
+          return { rows: rows, totalWithdrawal: totalWithdrawal, depletedIndex: depletedIndex };
+        }
+
+        function renderSummary(result) {
+          var s = state.settings;
+          var rows = result.rows;
+          var last = rows[rows.length - 1];
+          var firstWithdrawal = rows.length ? rows[0].withdrawal : 0;
+          var html = "";
+          html += stat("初年度の取り崩し額", fmtYen(firstWithdrawal) + "円", "初期資産 × " + s.rate + "%", "");
+          html += stat("取り崩し総額（" + s.years + "年）", fmtYen(result.totalWithdrawal) + "円", "毎年、残高の" + s.rate + "%ずつ取り崩します", "");
+          html += stat("最終残高（" + (s.startYear + s.years - 1) + "年末）", fmtYen(Math.max(last.end, 0)) + "円", last.depleted ? "途中で枯渇しています" : "想定リターンで計算", last.depleted ? "danger" : "");
+          html += stat("最終年の取り崩し額", fmtYen(last.withdrawal) + "円", "残高に応じて毎年変わります", "");
+          document.getElementById("summary").innerHTML = html;
+          document.getElementById("table-title").textContent = s.years + "年間の計算表";
+        }
+        function stat(k, v, sub, cls) {
+          return '<div class="stat"><div class="k">' + k + '</div><div class="v ' + cls + '">' + v + '</div><div class="s">' + sub + '</div></div>';
+        }
+
+        function renderChart(result) {
+          var rows = result.rows;
+          var W = 820, H = 330, padL = 64, padR = 10, padT = 12, padB = 34;
+          var plotW = W - padL - padR, plotH = H - padT - padB;
+          var maxV = 0;
+          rows.forEach(function (r) { maxV = Math.max(maxV, r.start, r.end, r.projectedEnd); });
+          if (maxV <= 0) maxV = 1;
+          maxV = maxV * 1.05;
+          function X(i) { return padL + (plotW / rows.length) * i; }
+          function Y(v) { return padT + plotH - (Math.max(v, 0) / maxV) * plotH; }
+          var out = '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="年末残高と年間取り崩し額のグラフ">';
+          // grid
+          for (var g = 0; g <= 4; g++) {
+            var val = (maxV / 1.05) * (g / 4);
+            var y = Y(val);
+            out += '<line x1="' + padL + '" y1="' + y + '" x2="' + (W - padR) + '" y2="' + y + '" stroke="var(--border)" stroke-width="1" stroke-dasharray="4 4"/>';
+            var man = Math.round(val / 10000);
+            out += '<text x="' + (padL - 8) + '" y="' + (y + 4) + '" text-anchor="end" font-size="12" fill="var(--muted)">' + man.toLocaleString("ja-JP") + '万</text>';
+          }
+          // bars
+          var bw = Math.max(2, (plotW / rows.length) * 0.68);
+          rows.forEach(function (r) {
+            var v = Math.max(r.end, 0);
+            var y = Y(v);
+            var fill = r.depleted ? "var(--danger)" : (r.isActual ? "var(--bar-actual)" : "var(--bar)");
+            out += '<rect x="' + (X(r.i) + (plotW / rows.length - bw) / 2) + '" y="' + y + '" width="' + bw + '" height="' + Math.max(padT + plotH - y, 0) + '" fill="' + fill + '" rx="1"/>';
+          });
+          // withdrawal line
+          var pts = rows.map(function (r) { return X(r.i) + (plotW / rows.length) / 2 + "," + Y(r.withdrawal); }).join(" ");
+          out += '<polyline points="' + pts + '" fill="none" stroke="var(--line)" stroke-width="2"/>';
+          // x labels
+          rows.forEach(function (r) {
+            if (r.i % 10 === 0 || r.i === rows.length - 1) {
+              out += '<text x="' + (X(r.i) + (plotW / rows.length) / 2) + '" y="' + (H - 10) + '" text-anchor="middle" font-size="12" fill="var(--muted)">' + (r.i + 1) + '年目</text>';
+            }
+          });
+          out += "</svg>";
+          document.getElementById("chart").innerHTML = out;
+        }
+
+        function renderYears(result) {
+          var container = document.getElementById("years");
+          var html = "";
+          result.rows.forEach(function (r) {
+            var badge, badgeCls;
+            if (r.depleted) { badge = "枯渇"; badgeCls = "badge dead"; }
+            else if (r.isActual) { badge = "実績入力済み"; badgeCls = "badge actual"; }
+            else { badge = "想定リターンで計算"; badgeCls = "badge"; }
+            html += '<div class="card year-card' + (r.depleted ? " depleted" : "") + '">';
+            html += '<div class="year-head"><span class="n">' + (r.i + 1) + '年目</span><span class="y">' + r.year + '年</span><span class="' + badgeCls + '">' + badge + '</span></div>';
+            if (r.alreadyDepleted) {
+              html += '<p class="depleted-note">前の年に資産が底をついたため、この年以降は取り崩しできません。</p>';
+            } else {
+              html += '<div class="kv-grid">';
+              html += kv("年初残高", fmtYen(r.start) + "円", "");
+              html += kv("取り崩し額", fmtYen(r.withdrawal) + "円", "accent");
+              html += kv(r.isActual ? "年末残高（実績）" : "年末残高（想定）", fmtYen(r.end) + "円", r.depleted ? "danger" : "");
+              html += kv(r.isActual ? "当年リターン（自動計算）" : "当年リターン（想定）", r.ret == null ? "—" : fmtPct(r.ret), "");
+              html += "</div>";
+              if (r.depleted) html += '<p class="depleted-note">この年に資産が底をつきました（枯渇）。</p>';
+              html += '<div class="actual-area">';
+              html += '<label for="actual-' + r.i + '">年末残高（実績を入れる場合）</label>';
+              html += '<div class="actual-row">';
+              html += '<input id="actual-' + r.i + '" data-year="' + r.i + '" type="text" inputmode="numeric" autocomplete="off" placeholder="年末の実際の残高を入力" value="' + (r.isActual ? fmtYen(r.end) : "") + '" />';
+              html += '<span class="unit" style="align-self:center;color:var(--muted);font-size:0.85rem;">円</span>';
+              if (r.isActual) html += '<button class="btn" type="button" data-clear="' + r.i + '">クリア</button>';
+              html += "</div></div>";
+            }
+            html += "</div>";
+          });
+          container.innerHTML = html;
+
+          container.querySelectorAll("input[data-year]").forEach(function (input) {
+            input.addEventListener("change", function () {
+              var idx = Number(input.getAttribute("data-year"));
+              var v = parseMoney(input.value);
+              if (v == null) delete state.actuals[idx];
+              else state.actuals[idx] = v;
+              save();
+              render();
+            });
+            input.addEventListener("blur", function () {
+              var v = parseMoney(input.value);
+              if (v != null) input.value = fmtYen(v);
+            });
+          });
+          container.querySelectorAll("button[data-clear]").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              var idx = Number(btn.getAttribute("data-clear"));
+              delete state.actuals[idx];
+              save();
+              render();
+            });
+          });
+        }
+        function kv(k, v, cls) {
+          return '<div class="kv"><div class="k">' + k + '</div><div class="v ' + cls + '">' + v + '</div></div>';
+        }
+
+        function fillSettings() {
+          var s = state.settings;
+          document.getElementById("set-initial").value = fmtYen(s.initial);
+          document.getElementById("set-rate").value = s.rate;
+          document.getElementById("set-return").value = s.ret;
+          document.getElementById("set-start").value = s.startYear;
+          document.getElementById("set-years").value = s.years;
+        }
+
+        function bindSettings() {
+          var money = document.getElementById("set-initial");
+          money.addEventListener("change", function () {
+            var v = parseMoney(money.value);
+            if (v != null && v > 0) { state.settings.initial = v; save(); render(); }
+            else fillSettings();
+          });
+          money.addEventListener("blur", function () { money.value = fmtYen(state.settings.initial); });
+
+          function bindPct(id, key) {
+            var el = document.getElementById(id);
+            el.addEventListener("change", function () {
+              var v = parseNum(el.value);
+              if (v != null) { state.settings[key] = v; save(); render(); }
+              else fillSettings();
+            });
+          }
+          bindPct("set-rate", "rate");
+          bindPct("set-return", "ret");
+
+          var startEl = document.getElementById("set-start");
+          startEl.addEventListener("change", function () {
+            var v = parseMoney(startEl.value);
+            if (v != null && v >= 1900 && v <= 2200) { state.settings.startYear = v; save(); render(); }
+            else fillSettings();
+          });
+          var yearsEl = document.getElementById("set-years");
+          yearsEl.addEventListener("change", function () {
+            var v = parseMoney(yearsEl.value);
+            if (v != null && v >= 1 && v <= 100) { state.settings.years = v; save(); render(); }
+            else fillSettings();
+          });
+
+          var resetBtn = document.getElementById("reset-all");
+          var armed = false;
+          resetBtn.addEventListener("click", function () {
+            if (!armed) {
+              armed = true;
+              resetBtn.textContent = "本当に初期値に戻しますか？ もう一度押すと実行";
+              resetBtn.classList.add("confirm");
+              setTimeout(function () {
+                armed = false;
+                resetBtn.textContent = "すべて初期値に戻す";
+                resetBtn.classList.remove("confirm");
+              }, 4000);
+              return;
+            }
+            state = { settings: Object.assign({}, DEFAULTS), actuals: {} };
+            save();
+            armed = false;
+            resetBtn.textContent = "すべて初期値に戻す";
+            resetBtn.classList.remove("confirm");
+            fillSettings();
+            render();
+          });
+        }
+
+        function render() {
+          var result = compute();
+          renderSummary(result);
+          renderChart(result);
+          renderYears(result);
+        }
+
+        fillSettings();
+        bindSettings();
+        render();
+      })();
+    </script>
+  </body>
+</html>
