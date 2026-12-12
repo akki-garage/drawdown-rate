@@ -252,7 +252,7 @@
           </ol>
           <div class="formula">
             <div>その年の取り崩し額 ＝ 年初残高 × 取り崩し率</div>
-            <div>年末残高（想定）＝（年初残高 − 取り崩し額）×（1 ＋ 想定リターン）</div>
+            <div>年金収入 ＝ 開始年から「年金開始まで」の年数が経過した年以降、毎年「年間年金収入」<br />年末残高（想定）＝（年初残高 − 取り崩し額 ＋ 年金収入）×（1 ＋ 想定リターン）</div>
           </div>
         </div>
       </section>
@@ -280,6 +280,14 @@
           <div class="field">
             <label for="set-years">期間</label>
             <div class="input-row"><input id="set-years" type="text" inputmode="numeric" autocomplete="off" /><span class="unit">年</span></div>
+          </div>
+          <div class="field">
+            <label for="set-pension-start">年金開始まで</label>
+            <div class="input-row"><input id="set-pension-start" type="text" inputmode="numeric" autocomplete="off" /><span class="unit">年後から</span></div>
+          </div>
+          <div class="field">
+            <label for="set-pension">年間年金収入</label>
+            <div class="input-row"><input id="set-pension" type="text" inputmode="numeric" autocomplete="off" /><span class="unit">万円／年</span></div>
           </div>
         </div>
         <div class="settings-actions">
@@ -319,7 +327,9 @@
           rate: 4.0,
           ret: 4.0,
           startYear: 2026,
-          years: 50
+          years: 50,
+          pensionStartYears: 10,
+          pensionManYen: 120
         };
 
         var state = load();
@@ -375,7 +385,7 @@
             var actual = hasActual ? Number(state.actuals[i]) : null;
             if (start <= 0) {
               rows.push({
-                i: i, year: year, start: start, withdrawal: 0,
+                i: i, year: year, start: start, withdrawal: 0, pension: 0,
                 end: 0, projectedEnd: 0, isActual: hasActual,
                 ret: null, depleted: true, alreadyDepleted: true
               });
@@ -384,11 +394,12 @@
               continue;
             }
             withdrawal = start * (s.rate / 100);
-            var projectedEnd = (start - withdrawal) * (1 + s.ret / 100);
+            var pension = i >= s.pensionStartYears ? s.pensionManYen * 10000 : 0;
+            var projectedEnd = (start - withdrawal + pension) * (1 + s.ret / 100);
             var end = hasActual ? actual : projectedEnd;
             var ret = null;
             if (hasActual) {
-              var base = start - withdrawal;
+              var base = start - withdrawal + pension;
               ret = base !== 0 ? (actual / base - 1) * 100 : null;
             } else {
               ret = s.ret;
@@ -397,7 +408,7 @@
             if (depleted && depletedIndex < 0) depletedIndex = i;
             totalWithdrawal += withdrawal;
             rows.push({
-              i: i, year: year, start: start, withdrawal: withdrawal,
+              i: i, year: year, start: start, withdrawal: withdrawal, pension: pension,
               end: end, projectedEnd: projectedEnd, isActual: hasActual,
               ret: ret, depleted: depleted, alreadyDepleted: false
             });
@@ -479,6 +490,7 @@
               html += '<div class="kv-grid">';
               html += kv("年初残高", fmtYen(r.start) + "円", "");
               html += kv("取り崩し額", fmtYen(r.withdrawal) + "円", "accent");
+              html += kv("年金収入", fmtYen(r.pension || 0) + "円", "");
               html += kv(r.isActual ? "年末残高（実績）" : "年末残高（想定）", fmtYen(r.end) + "円", r.depleted ? "danger" : "");
               html += kv(r.isActual ? "当年リターン（自動計算）" : "当年リターン（想定）", r.ret == null ? "—" : fmtPct(r.ret), "");
               html += "</div>";
@@ -529,6 +541,8 @@
           document.getElementById("set-return").value = s.ret;
           document.getElementById("set-start").value = s.startYear;
           document.getElementById("set-years").value = s.years;
+          document.getElementById("set-pension-start").value = s.pensionStartYears;
+          document.getElementById("set-pension").value = s.pensionManYen;
         }
 
         function bindSettings() {
@@ -561,6 +575,19 @@
           yearsEl.addEventListener("change", function () {
             var v = parseMoney(yearsEl.value);
             if (v != null && v >= 1 && v <= 100) { state.settings.years = v; save(); render(); }
+            else fillSettings();
+          });
+
+          var pensionStartEl = document.getElementById("set-pension-start");
+          pensionStartEl.addEventListener("change", function () {
+            var v = parseMoney(pensionStartEl.value);
+            if (v != null && v >= 0 && v <= 100) { state.settings.pensionStartYears = v; save(); render(); }
+            else fillSettings();
+          });
+          var pensionEl = document.getElementById("set-pension");
+          pensionEl.addEventListener("change", function () {
+            var v = parseMoney(pensionEl.value);
+            if (v != null && v >= 0) { state.settings.pensionManYen = v; save(); render(); }
             else fillSettings();
           });
 
