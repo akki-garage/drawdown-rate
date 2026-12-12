@@ -245,13 +245,14 @@
         <div class="howto">
           <h2>使い方</h2>
           <ol>
-            <li>下の「設定」で、初期資産・取り崩し率・想定リターンを自分の数字に変えます。</li>
+            <li>下の「設定」で、初期資産・取り崩し率・インフレ率・想定リターンを自分の数字に変えます。</li>
             <li>毎年、証券口座で見える年末残高を、その年のカードの「年末残高」欄に入れます。当年のリターンは自動で逆算されます。</li>
             <li>入力をやめたい年は「クリア」を押すと、想定リターンでの計算に戻ります。</li>
             <li>iPhoneでは、Safariの共有ボタンから「ホーム画面に追加」すると、アプリのようにアイコンから開けます。</li>
           </ol>
           <div class="formula">
-            <div>その年の取り崩し額 ＝ 年初残高 × 取り崩し率</div>
+            <div>その年の取り崩し額 ＝ 年初残高 × 取り崩し率（残高比例のため、インフレ率では取り崩し額を直接増やしません）</div>
+            <div>インフレ率は、将来の残高・取り崩し額を「開始年時点のお金の価値」に換算して表示するために使います</div>
             <div>年金収入 ＝ 開始年から「年金開始まで」の年数が経過した年以降、毎年「年間年金収入」<br />年末残高（想定）＝（年初残高 − 取り崩し額 ＋ 年金収入）×（1 ＋ 想定リターン）</div>
           </div>
         </div>
@@ -268,6 +269,10 @@
           <div class="field">
             <label for="set-rate">取り崩し率</label>
             <div class="input-row"><input id="set-rate" type="text" inputmode="decimal" autocomplete="off" /><span class="unit">%</span></div>
+          </div>
+          <div class="field">
+            <label for="set-inflation">想定インフレ率</label>
+            <div class="input-row"><input id="set-inflation" type="text" inputmode="decimal" autocomplete="off" /><span class="unit">%</span></div>
           </div>
           <div class="field">
             <label for="set-return">想定リターン</label>
@@ -325,6 +330,7 @@
         var DEFAULTS = {
           initial: 30000000,
           rate: 4.0,
+          inflation: 2.0,
           ret: 4.0,
           startYear: 2026,
           years: 50,
@@ -427,6 +433,10 @@
           html += stat("取り崩し総額（" + s.years + "年）", fmtYen(result.totalWithdrawal) + "円", "毎年、残高の" + s.rate + "%ずつ取り崩します", "");
           html += stat("最終残高（" + (s.startYear + s.years - 1) + "年末）", fmtYen(Math.max(last.end, 0)) + "円", last.depleted ? "途中で枯渇しています" : "想定リターンで計算", last.depleted ? "danger" : "");
           html += stat("最終年の取り崩し額", fmtYen(last.withdrawal) + "円", "残高に応じて毎年変わります", "");
+          var inflationFactor = Math.pow(1 + s.inflation / 100, s.years);
+          var withdrawalFactor = Math.pow(1 + s.inflation / 100, Math.max(s.years - 1, 0));
+          html += stat("最終残高（開始年の価値）", fmtYen(Math.max(last.end, 0) / inflationFactor) + "円", "インフレ率" + s.inflation + "%で換算", "");
+          html += stat("最終年の取り崩し額（開始年の価値）", fmtYen(last.withdrawal / withdrawalFactor) + "円", "インフレ率" + s.inflation + "%で換算", "");
           document.getElementById("summary").innerHTML = html;
           document.getElementById("table-title").textContent = s.years + "年間の計算表";
         }
@@ -554,6 +564,7 @@
           var s = state.settings;
           document.getElementById("set-initial").value = fmtYen(s.initial);
           document.getElementById("set-rate").value = s.rate;
+          document.getElementById("set-inflation").value = s.inflation;
           document.getElementById("set-return").value = s.ret;
           document.getElementById("set-start").value = s.startYear;
           document.getElementById("set-years").value = s.years;
@@ -587,6 +598,7 @@
             });
           }
           bindPct("set-rate", "rate");
+          bindPct("set-inflation", "inflation");
           bindPct("set-return", "ret");
 
           var startEl = document.getElementById("set-start");
