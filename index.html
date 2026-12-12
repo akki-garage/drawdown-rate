@@ -516,6 +516,22 @@
               save();
               render();
             });
+            input.addEventListener("input", function () {
+              var idx = Number(input.getAttribute("data-year"));
+              var raw = input.value;
+              var sel = input.selectionStart;
+              var v = parseMoney(raw);
+              if (v == null) delete state.actuals[idx];
+              else state.actuals[idx] = v;
+              save();
+              render();
+              var next = document.getElementById("actual-" + idx);
+              if (next) {
+                next.value = raw;
+                next.focus();
+                try { next.setSelectionRange(sel, sel); } catch (e) {}
+              }
+            });
             input.addEventListener("blur", function () {
               var v = parseMoney(input.value);
               if (v != null) input.value = fmtYen(v);
@@ -552,6 +568,10 @@
             if (v != null && v > 0) { state.settings.initial = v; save(); render(); }
             else fillSettings();
           });
+          money.addEventListener("input", function () {
+            var v = parseMoney(money.value);
+            if (v != null && v > 0) { state.settings.initial = v; save(); render(); }
+          });
           money.addEventListener("blur", function () { money.value = fmtYen(state.settings.initial); });
 
           function bindPct(id, key) {
@@ -560,6 +580,10 @@
               var v = parseNum(el.value);
               if (v != null) { state.settings[key] = v; save(); render(); }
               else fillSettings();
+            });
+            el.addEventListener("input", function () {
+              var v = parseNum(el.value);
+              if (v != null) { state.settings[key] = v; save(); render(); }
             });
           }
           bindPct("set-rate", "rate");
@@ -571,11 +595,19 @@
             if (v != null && v >= 1900 && v <= 2200) { state.settings.startYear = v; save(); render(); }
             else fillSettings();
           });
+          startEl.addEventListener("input", function () {
+            var v = parseMoney(startEl.value);
+            if (v != null && v >= 1900 && v <= 2200) { state.settings.startYear = v; save(); render(); }
+          });
           var yearsEl = document.getElementById("set-years");
           yearsEl.addEventListener("change", function () {
             var v = parseMoney(yearsEl.value);
             if (v != null && v >= 1 && v <= 100) { state.settings.years = v; save(); render(); }
             else fillSettings();
+          });
+          yearsEl.addEventListener("input", function () {
+            var v = parseMoney(yearsEl.value);
+            if (v != null && v >= 1 && v <= 100) { state.settings.years = v; save(); render(); }
           });
 
           var pensionStartEl = document.getElementById("set-pension-start");
@@ -584,11 +616,19 @@
             if (v != null && v >= 0 && v <= 100) { state.settings.pensionStartYears = v; save(); render(); }
             else fillSettings();
           });
+          pensionStartEl.addEventListener("input", function () {
+            var v = parseMoney(pensionStartEl.value);
+            if (v != null && v >= 0 && v <= 100) { state.settings.pensionStartYears = v; save(); render(); }
+          });
           var pensionEl = document.getElementById("set-pension");
           pensionEl.addEventListener("change", function () {
             var v = parseMoney(pensionEl.value);
             if (v != null && v >= 0) { state.settings.pensionManYen = v; save(); render(); }
             else fillSettings();
+          });
+          pensionEl.addEventListener("input", function () {
+            var v = parseMoney(pensionEl.value);
+            if (v != null && v >= 0) { state.settings.pensionManYen = v; save(); render(); }
           });
 
           var resetBtn = document.getElementById("reset-all");
