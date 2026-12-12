@@ -231,6 +231,23 @@
       .actual-row .btn { flex: 0 0 auto; }
       .depleted-note { margin-top: 10px; font-size: 0.88rem; font-weight: 700; color: var(--danger); }
       footer { margin-top: 36px; font-size: 0.8rem; color: var(--faint); }
+
+      /* 設定とグラフを1画面で見ながら調整できるよう圧縮 */
+      h2.section { margin: 18px 0 4px; font-size: 1.12rem; }
+      .section-note { font-size: 0.8rem; line-height: 1.45; margin-bottom: 8px; }
+      .card { padding: 10px 12px; }
+      .settings-grid { gap: 7px 10px; }
+      .field label { font-size: 0.72rem; line-height: 1.25; margin-bottom: 1px; }
+      .input-row { gap: 4px; }
+      .input-row input { min-height: 2.25rem; padding: 4px 8px; font-size: 1rem; border-radius: 7px; }
+      .input-row .unit { font-size: 0.76rem; }
+      .settings-actions { margin-top: 8px; gap: 8px; }
+      .settings-actions .btn { min-height: 2.25rem; padding: 4px 12px; font-size: 0.82rem; }
+      .save-note { font-size: 0.72rem; line-height: 1.35; }
+      .chart-card { padding: 8px 6px 4px; margin-top: 8px; }
+      .legend { gap: 4px 10px; font-size: 0.72rem; line-height: 1.35; padding: 0 4px 3px; }
+      .summary-grid { gap: 8px; }
+      .stat { padding: 9px 11px; }
     </style>
   </head>
   <body>
@@ -301,9 +318,6 @@
         </div>
       </div>
 
-      <h2 class="section">結果のまとめ</h2>
-      <div class="summary-grid" id="summary"></div>
-
       <h2 class="section">残高と取り崩し額の推移</h2>
       <div class="card chart-card">
         <div class="legend">
@@ -314,6 +328,9 @@
         </div>
         <div id="chart"></div>
       </div>
+
+      <h2 class="section">結果のまとめ</h2>
+      <div class="summary-grid" id="summary"></div>
 
       <h2 class="section"><span id="table-title">50年間の計算表</span></h2>
       <p class="section-note">毎年の入力は一番下の「年末残高」だけです。証券口座で見える金額をそのまま入れてください。当年リターンは自動で逆算表示されます。</p>
@@ -446,7 +463,7 @@
 
         function renderChart(result) {
           var rows = result.rows;
-          var W = 820, H = 330, padL = 64, padR = 10, padT = 12, padB = 34;
+          var W = 820, H = 255, padL = 64, padR = 10, padT = 12, padB = 34;
           var plotW = W - padL - padR, plotH = H - padT - padB;
           var maxV = 0;
           rows.forEach(function (r) { maxV = Math.max(maxV, r.start, r.end, r.projectedEnd); });
